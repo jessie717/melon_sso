@@ -1,0 +1,30 @@
+{
+  "name": "melon-sso-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "start": "bun run src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "seed:admin": "bun run src/scripts/seed-admin.ts"
+  },
+  "dependencies": {
+    "@elysiajs/cors": "^1.4.2",
+    "argon2": "^0.45.1",
+    "cookie": "^2.0.1",
+    "drizzle-orm": "^0.45.4",
+    "elysia": "^1.4.30",
+    "jose": "^6.2.12",
+    "postgres": "^3.4.9"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.3",
+    "@types/node": "^26.6.5",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "5.9.3"
+  }
+}
