@@ -1,0 +1,27 @@
+{
+  "name": "melon-sso",
+  "private": true,
+  "packageManager": "bun@1.4.3",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n web,api -c blue,green \"bun run --cwd apps/web dev\" \"bun run --cwd apps/api dev\"",
+    "dev:web": "bun run --cwd apps/web dev",
+    "dev:api": "bun run --cwd apps/api dev",
+    "build": "bun run --filter '*' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "lint": "bun run --filter '*' lint",
+    "db:generate": "bun --env-file=.env run --cwd packages/database db:generate",
+    "db:migrate": "bun --env-file=.env run --cwd packages/database db:migrate",
+    "db:studio": "bun --env-file=.env run --cwd packages/database db:studio",
+    "keys:local": "bun run scripts/generate-local-keys.ts",
+    "keys:local:rate-limit": "bun run scripts/ensure-local-rate-limit-key.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "drizzle-kit": "^0.31.8",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f8fc;
+  --foreground: #17243b;
+  --card: #ffffff;
+  --muted: #64748b;
+  --border: #e4e9f1;
+  --primary: #2457d6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --font-sans: Arial, "Noto Sans SC", sans-serif;
+  --font-mono: Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, "Noto Sans SC", sans-serif;
+}

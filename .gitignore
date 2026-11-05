@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.turbo/
+.env
+.env.*
+!.env.example
+.local-secrets/
+*.pem
+*.key
+*.log
+apps/web/next-env.d.ts
