@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 dist/
+build/
 coverage/
 .turbo/
 .env
@@ -11,4 +12,7 @@ coverage/
 *.pem
 *.key
 *.log
-apps/web/next-env.d.ts
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.vercel
