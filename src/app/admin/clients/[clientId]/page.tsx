@@ -1,12 +1,12 @@
-import { ClientForm } from "@/components/client-form";
+import { ClientForm } from '@/components/client-form'
 
-export const instant = false;
+export const instant = false
 
 export default async function EditClientPage({
-  params,
+  params
 }: {
-  params: Promise<{ clientId: string }>;
+  params: Promise<{ clientId: string }>
 }) {
-  const { clientId } = await params;
-  return <ClientForm clientId={clientId} />;
+  const { clientId } = await params
+  return <ClientForm clientId={clientId} />
 }

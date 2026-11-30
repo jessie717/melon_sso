@@ -1,7 +1,7 @@
-import AdminAuditLogsPage from "@/components/admin-audit-logs-page";
+import AdminAuditLogsPage from '@/components/admin-audit-logs-page'
 
-export const instant = false;
+export const instant = false
 
 export default function AuditLogsPage() {
-  return <AdminAuditLogsPage />;
+  return <AdminAuditLogsPage />
 }

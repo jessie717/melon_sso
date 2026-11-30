@@ -1,7 +1,7 @@
-import AdminClientsPage from "@/components/admin-clients-page";
+import AdminClientsPage from '@/components/admin-clients-page'
 
-export const instant = false;
+export const instant = false
 
 export default function ClientsPage() {
-  return <AdminClientsPage />;
+  return <AdminClientsPage />
 }

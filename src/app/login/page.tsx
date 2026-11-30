@@ -1,163 +1,144 @@
-"use client";
+'use client'
 
-import { Eye, EyeOff } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { Eye, EyeOff } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { FormEvent, useEffect, useState } from 'react'
 
-import {
-  fetchCsrfToken,
-  fetchCurrentUser,
-  readApiError,
-} from "@/lib/auth-client";
+import { fetchCsrfToken, fetchCurrentUser, readApiError } from '@/lib/auth-client'
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [csrfToken, setCsrfToken] = useState("");
-  const [csrfError, setCsrfError] = useState("");
-  const [account, setAccount] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [logoutFailed, setLogoutFailed] = useState(false);
-  const [retryingLogout, setRetryingLogout] = useState(false);
-  const [logoutMessage, setLogoutMessage] = useState("");
+  const router = useRouter()
+  const [csrfToken, setCsrfToken] = useState('')
+  const [csrfError, setCsrfError] = useState('')
+  const [account, setAccount] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [logoutFailed, setLogoutFailed] = useState(false)
+  const [retryingLogout, setRetryingLogout] = useState(false)
+  const [logoutMessage, setLogoutMessage] = useState('')
 
   function authenticatedDestination(mustChangePassword: boolean) {
-    const continueOidc = new URLSearchParams(window.location.search).get("continue") === "oidc";
+    const continueOidc = new URLSearchParams(window.location.search).get('continue') === 'oidc'
     if (mustChangePassword) {
-      return continueOidc
-        ? "/account/set-password?continue=oidc"
-        : "/account/set-password";
+      return continueOidc ? '/account/set-password?continue=oidc' : '/account/set-password'
     }
-    return continueOidc ? "/oidc/authorize?resume=1" : "/apps";
+    return continueOidc ? '/oidc/authorize?resume=1' : '/apps'
   }
 
   useEffect(() => {
-    let active = true;
+    let active = true
     async function initializeLogin() {
-      const failedLogout =
-        new URLSearchParams(window.location.search).get("logout") === "failed";
+      const failedLogout = new URLSearchParams(window.location.search).get('logout') === 'failed'
       if (failedLogout && active) {
-        setLogoutFailed(true);
-        setLogoutMessage("未能确认服务端已结束会话。请重试退出，或重新登录。");
+        setLogoutFailed(true)
+        setLogoutMessage('未能确认服务端已结束会话。请重试退出，或重新登录。')
       }
       try {
-        const currentUserResponse = await fetchCurrentUser();
+        const currentUserResponse = await fetchCurrentUser()
         if (currentUserResponse.ok && !failedLogout) {
           const currentUser = (await currentUserResponse.json()) as {
-            data?: { mustChangePassword?: boolean };
-          };
-          if (active) {
-            router.replace(
-              authenticatedDestination(
-                currentUser.data?.mustChangePassword === true,
-              ),
-            );
+            data?: { mustChangePassword?: boolean }
           }
-          return;
+          if (active) {
+            router.replace(authenticatedDestination(currentUser.data?.mustChangePassword === true))
+          }
+          return
         }
 
-        const token = await fetchCsrfToken();
+        const token = await fetchCsrfToken()
         if (active) {
-          setCsrfToken(token);
-          setCsrfError("");
+          setCsrfToken(token)
+          setCsrfError('')
         }
       } catch (error: unknown) {
         if (active) {
-          setCsrfError(
-            error instanceof Error
-              ? error.message
-              : "无法连接认证服务，请稍后重试。",
-          );
+          setCsrfError(error instanceof Error ? error.message : '无法连接认证服务，请稍后重试。')
         }
       }
     }
-    void initializeLogin();
+    void initializeLogin()
 
     return () => {
-      active = false;
-    };
-  }, [router]);
+      active = false
+    }
+  }, [router])
 
   async function retryLogout() {
-    if (retryingLogout) return;
-    setRetryingLogout(true);
-    setLogoutMessage("");
+    if (retryingLogout) return
+    setRetryingLogout(true)
+    setLogoutMessage('')
     try {
-      const token = await fetchCsrfToken();
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "X-CSRF-Token": token },
-      });
+      const token = await fetchCsrfToken()
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': token }
+      })
       if (!response.ok) {
-        const apiError = await readApiError(response);
-        setLogoutMessage(`${apiError.message} 服务端会话可能仍有效，请稍后重试。`);
-        return;
+        const apiError = await readApiError(response)
+        setLogoutMessage(`${apiError.message} 服务端会话可能仍有效，请稍后重试。`)
+        return
       }
-      setLogoutFailed(false);
-      setLogoutMessage("已成功退出登录。");
-      router.replace("/login");
-      router.refresh();
+      setLogoutFailed(false)
+      setLogoutMessage('已成功退出登录。')
+      router.replace('/login')
+      router.refresh()
     } catch {
-      setLogoutMessage("无法连接认证服务，服务端会话可能仍有效，请稍后重试。");
+      setLogoutMessage('无法连接认证服务，服务端会话可能仍有效，请稍后重试。')
     } finally {
-      setRetryingLogout(false);
+      setRetryingLogout(false)
     }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    event.preventDefault()
     if (!csrfToken || submitting) {
-      return;
+      return
     }
 
-    setSubmitting(true);
-    setErrorMessage("");
+    setSubmitting(true)
+    setErrorMessage('')
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        credentials: "same-origin",
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
         headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken
         },
-        body: JSON.stringify({ account: account.trim(), password }),
-      });
+        body: JSON.stringify({ account: account.trim(), password })
+      })
 
       if (!response.ok) {
-        const apiError = await readApiError(response);
-        setPassword("");
+        const apiError = await readApiError(response)
+        setPassword('')
         setErrorMessage(
-          apiError.code === "RATE_LIMITED"
-            ? "登录尝试过于频繁，请稍后重试。"
-            : apiError.message,
-        );
-        return;
+          apiError.code === 'RATE_LIMITED' ? '登录尝试过于频繁，请稍后重试。' : apiError.message
+        )
+        return
       }
 
       const payload = (await response.json()) as {
-        data: { mustChangePassword: boolean };
-      };
-      router.replace(authenticatedDestination(payload.data.mustChangePassword));
-      router.refresh();
+        data: { mustChangePassword: boolean }
+      }
+      router.replace(authenticatedDestination(payload.data.mustChangePassword))
+      router.refresh()
     } catch {
-      setPassword("");
-      setErrorMessage("无法连接认证服务，请检查网络后重试。");
+      setPassword('')
+      setErrorMessage('无法连接认证服务，请检查网络后重试。')
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
   }
 
   return (
     <main className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1.1fr)_minmax(420px,0.9fr)]">
-      <section className="hidden flex-col justify-between bg-gradient-to-br from-slate-950 via-blue-950 to-blue-700 p-12 text-white lg:flex">
+      <section className="hidden flex-col justify-between bg-linear-to-br from-slate-950 via-blue-950 to-blue-700 p-12 text-white lg:flex">
         <div className="text-lg font-semibold">云枢 IDP</div>
         <div className="max-w-xl">
-          <h1 className="text-4xl font-semibold leading-tight">
-            一次登录，通行企业全部业务系统
-          </h1>
+          <h1 className="text-4xl leading-tight font-semibold">一次登录，通行企业全部业务系统</h1>
           <p className="mt-5 max-w-lg leading-7 text-blue-100">
             使用企业统一身份账号安全访问已启用的业务应用。
           </p>
@@ -166,21 +147,21 @@ export default function LoginPage() {
       </section>
       <section className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
-          <p className="text-sm font-semibold text-primary lg:hidden">云枢 IDP</p>
+          <p className="text-primary text-sm font-semibold lg:hidden">云枢 IDP</p>
           <h2 className="mt-4 text-2xl font-semibold">登录企业账号</h2>
-          <p className="mt-2 text-sm text-muted">
-            使用管理员分配给您的账号和密码登录。
-          </p>
+          <p className="text-muted mt-2 text-sm">使用管理员分配给您的账号和密码登录。</p>
           {logoutFailed && (
             <div className="mt-5 space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-              <p aria-live="polite" role="status">{logoutMessage}</p>
+              <p aria-live="polite" role="status">
+                {logoutMessage}
+              </p>
               <button
                 className="rounded-lg border border-amber-400 px-3 py-2 font-medium disabled:opacity-50"
                 disabled={retryingLogout}
                 onClick={() => void retryLogout()}
                 type="button"
               >
-                {retryingLogout ? "正在重试…" : "重试退出登录"}
+                {retryingLogout ? '正在重试…' : '重试退出登录'}
               </button>
             </div>
           )}
@@ -189,7 +170,7 @@ export default function LoginPage() {
               账号
               <input
                 autoComplete="username"
-                className="mt-2 h-11 w-full rounded-lg border border-border px-3 outline-none focus:border-primary focus:ring-2 focus:ring-blue-100"
+                className="border-border focus:border-primary mt-2 h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-100"
                 name="account"
                 placeholder="请输入工号或企业邮箱"
                 required
@@ -203,17 +184,17 @@ export default function LoginPage() {
               <span className="relative mt-2 block">
                 <input
                   autoComplete="current-password"
-                  className="h-11 w-full rounded-lg border border-border px-3 pr-12 outline-none focus:border-primary focus:ring-2 focus:ring-blue-100"
+                  className="border-border focus:border-primary h-11 w-full rounded-lg border px-3 pr-12 outline-none focus:ring-2 focus:ring-blue-100"
                   name="password"
                   placeholder="请输入登录密码"
                   required
-                  type={passwordVisible ? "text" : "password"}
+                  type={passwordVisible ? 'text' : 'password'}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
                 <button
-                  aria-label={passwordVisible ? "隐藏密码" : "显示密码"}
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-foreground"
+                  aria-label={passwordVisible ? '隐藏密码' : '显示密码'}
+                  className="text-muted hover:text-foreground absolute inset-y-0 right-0 flex w-11 items-center justify-center"
                   onClick={() => setPasswordVisible((visible) => !visible)}
                   type="button"
                 >
@@ -235,19 +216,17 @@ export default function LoginPage() {
               </p>
             )}
             <button
-              className="h-11 w-full rounded-lg bg-primary font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="bg-primary h-11 w-full rounded-lg font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               type="submit"
               disabled={!csrfToken || submitting}
               title={csrfError || undefined}
             >
-              {submitting ? "正在登录…" : "登录"}
+              {submitting ? '正在登录…' : '登录'}
             </button>
           </form>
-          <p className="mt-5 text-center text-sm text-muted">
-            忘记密码？请联系系统管理员。
-          </p>
+          <p className="text-muted mt-5 text-center text-sm">忘记密码？请联系系统管理员。</p>
         </div>
       </section>
     </main>
-  );
+  )
 }

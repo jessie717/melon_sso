@@ -1,31 +1,31 @@
-"use client";
+'use client'
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from 'react'
 
 type Confirmation = {
-  title: string;
-  description: string;
-  confirmLabel?: string;
-  destructive?: boolean;
-};
+  title: string
+  description: string
+  confirmLabel?: string
+  destructive?: boolean
+}
 
 export function useConfirmation() {
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
+  const resolveRef = useRef<((confirmed: boolean) => void) | null>(null)
 
   const confirm = useCallback((next: Confirmation) => {
     return new Promise<boolean>((resolve) => {
-      resolveRef.current?.(false);
-      resolveRef.current = resolve;
-      setConfirmation(next);
-    });
-  }, []);
+      resolveRef.current?.(false)
+      resolveRef.current = resolve
+      setConfirmation(next)
+    })
+  }, [])
 
   const finish = useCallback((confirmed: boolean) => {
-    resolveRef.current?.(confirmed);
-    resolveRef.current = null;
-    setConfirmation(null);
-  }, []);
+    resolveRef.current?.(confirmed)
+    resolveRef.current = null
+    setConfirmation(null)
+  }, [])
 
   const dialog = confirmation ? (
     <div
@@ -38,7 +38,7 @@ export function useConfirmation() {
         className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
-          if (event.key === "Escape") finish(false);
+          if (event.key === 'Escape') finish(false)
         }}
         role="dialog"
         tabIndex={-1}
@@ -50,7 +50,7 @@ export function useConfirmation() {
         <div className="flex justify-end gap-2">
           <button
             autoFocus
-            className="rounded-lg border border-border px-4 py-2 text-sm"
+            className="border-border rounded-lg border px-4 py-2 text-sm"
             onClick={() => finish(false)}
             type="button"
           >
@@ -59,18 +59,18 @@ export function useConfirmation() {
           <button
             className={`rounded-lg px-4 py-2 text-sm font-medium text-white ${
               confirmation.destructive
-                ? "bg-red-700 hover:bg-red-800"
-                : "bg-primary hover:bg-blue-700"
+                ? 'bg-red-700 hover:bg-red-800'
+                : 'bg-primary hover:bg-blue-700'
             }`}
             onClick={() => finish(true)}
             type="button"
           >
-            {confirmation.confirmLabel ?? "确认"}
+            {confirmation.confirmLabel ?? '确认'}
           </button>
         </div>
       </section>
     </div>
-  ) : null;
+  ) : null
 
-  return { confirm, dialog };
+  return { confirm, dialog }
 }
