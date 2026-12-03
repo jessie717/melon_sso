@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
-import { fetchCsrfToken, fetchCurrentUser, readApiError } from '@/lib/auth-client'
+import { fetchCurrentUser, readApiError } from '@/lib/auth-client'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -22,8 +22,8 @@ export default function RegisterPage() {
     let active = true
     async function redirectIfAuthenticated() {
       try {
-        const response = await fetchCurrentUser()
-        if (active && response.ok) {
+        const currentUser = await fetchCurrentUser()
+        if (active && currentUser) {
           router.replace('/apps')
         }
       } catch {
@@ -50,15 +50,14 @@ export default function RegisterPage() {
     setErrorMessage('')
     setFieldErrors({})
     try {
-      const csrfToken = await fetchCsrfToken()
+      // 服务端契约：POST /auth/register，body { username, password }（email 可选）
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ account: account.trim(), password })
+        body: JSON.stringify({ username: account.trim(), password })
       })
       if (!response.ok) {
         const apiError = await readApiError(response)
@@ -98,10 +97,10 @@ export default function RegisterPage() {
               <input
                 autoComplete="username"
                 className="border-border focus:border-primary mt-2 h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-100"
-                maxLength={64}
+                maxLength={50}
                 minLength={3}
                 name="account"
-                placeholder="3–64 位字母、数字、点、下划线或连字符"
+                placeholder="3–50 位字母、数字、点、下划线或连字符"
                 required
                 value={account}
                 onChange={(event) => setAccount(event.target.value)}
@@ -120,7 +119,7 @@ export default function RegisterPage() {
                   autoComplete="new-password"
                   className="border-border focus:border-primary h-11 w-full rounded-lg border px-3 pr-12 outline-none focus:ring-2 focus:ring-blue-100"
                   maxLength={128}
-                  minLength={15}
+                  minLength={8}
                   name="password"
                   placeholder="请输入登录密码"
                   required
@@ -143,7 +142,7 @@ export default function RegisterPage() {
                 </button>
               </span>
               <span className="text-muted mt-1 block text-xs font-normal">
-                15–128 个字符；不要求字符类别组合，请避免常见或已泄露密码。
+                8–128 个字符；不要求字符类别组合，请避免常见或已泄露密码。
               </span>
               {fieldErrors.password && (
                 <span className="mt-1 block text-xs font-normal text-red-700">

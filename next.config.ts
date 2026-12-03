@@ -7,10 +7,12 @@ const nextConfig: NextConfig = {
     agentUpgrade: 'security'
   },
   async rewrites() {
-    const apiOrigin = process.env.WEB_API_ORIGIN ?? 'http://localhost:4000'
+    const apiOrigin = process.env.WEB_API_ORIGIN ?? 'http://127.0.0.1:3060'
 
     return [
-      { source: '/api/:path*', destination: `${apiOrigin}/api/:path*` },
+      // 服务端（melon_sso_server）路由没有 /api 前缀，
+      // 这里代理时剥掉：/api/auth/login → ${apiOrigin}/auth/login
+      { source: '/api/:path*', destination: `${apiOrigin}/:path*` },
       { source: '/oidc/:path*', destination: `${apiOrigin}/oidc/:path*` },
       {
         source: '/.well-known/:path*',

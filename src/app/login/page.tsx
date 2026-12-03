@@ -5,12 +5,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
-import { fetchCsrfToken, fetchCurrentUser, readApiError } from '@/lib/auth-client'
+import { fetchCurrentUser, readApiError } from '@/lib/auth-client'
 
 export default function LoginPage() {
   const router = useRouter()
-  const [csrfToken, setCsrfToken] = useState('')
-  const [csrfError, setCsrfError] = useState('')
   const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
   const [passwordVisible, setPasswordVisible] = useState(false)
@@ -41,25 +39,16 @@ export default function LoginPage() {
         setRegistered(true)
       }
       try {
-        const currentUserResponse = await fetchCurrentUser()
-        if (currentUserResponse.ok && !failedLogout) {
-          const currentUser = (await currentUserResponse.json()) as {
-            data?: { mustChangePassword?: boolean }
-          }
+        const currentUser = await fetchCurrentUser()
+        if (currentUser && !failedLogout) {
           if (active) {
-            router.replace(authenticatedDestination(currentUser.data?.mustChangePassword === true))
+            router.replace(authenticatedDestination(currentUser.mustChangePassword))
           }
           return
         }
-
-        const token = await fetchCsrfToken()
-        if (active) {
-          setCsrfToken(token)
-          setCsrfError('')
-        }
       } catch (error: unknown) {
         if (active) {
-          setCsrfError(error instanceof Error ? error.message : '无法连接认证服务，请稍后重试。')
+          setErrorMessage(error instanceof Error ? error.message : '无法连接认证服务，请稍后重试。')
         }
       }
     }
@@ -75,11 +64,9 @@ export default function LoginPage() {
     setRetryingLogout(true)
     setLogoutMessage('')
     try {
-      const token = await fetchCsrfToken()
       const response = await fetch('/api/auth/logout', {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'X-CSRF-Token': token }
+        credentials: 'same-origin'
       })
       if (!response.ok) {
         const apiError = await readApiError(response)
@@ -99,36 +86,32 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!csrfToken || submitting) {
+    if (submitting) {
       return
     }
 
     setSubmitting(true)
     setErrorMessage('')
     try {
+      // 服务端契约：POST /auth/login，body { username, password }，Set-Cookie 下发会话
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ account: account.trim(), password })
+        body: JSON.stringify({ username: account.trim(), password })
       })
 
       if (!response.ok) {
         const apiError = await readApiError(response)
         setPassword('')
-        setErrorMessage(
-          apiError.code === 'RATE_LIMITED' ? '登录尝试过于频繁，请稍后重试。' : apiError.message
-        )
+        setErrorMessage(apiError.message)
         return
       }
 
-      const payload = (await response.json()) as {
-        data: { mustChangePassword: boolean }
-      }
-      router.replace(authenticatedDestination(payload.data.mustChangePassword))
+      // 服务端暂无 mustChangePassword，固定按正常登录处理
+      router.replace(authenticatedDestination(false))
       router.refresh()
     } catch {
       setPassword('')
@@ -188,7 +171,7 @@ export default function LoginPage() {
                 name="account"
                 placeholder="请输入账号"
                 required
-                maxLength={64}
+                maxLength={50}
                 value={account}
                 onChange={(event) => setAccount(event.target.value)}
               />
@@ -220,20 +203,19 @@ export default function LoginPage() {
                 </button>
               </span>
             </label>
-            {(errorMessage || csrfError) && (
+            {errorMessage && (
               <p
                 aria-live="polite"
                 className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
                 role="alert"
               >
-                {errorMessage || csrfError}
+                {errorMessage}
               </p>
             )}
             <button
               className="bg-primary h-11 w-full rounded-lg font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               type="submit"
-              disabled={!csrfToken || submitting}
-              title={csrfError || undefined}
+              disabled={submitting}
             >
               {submitting ? '正在登录…' : '登录'}
             </button>

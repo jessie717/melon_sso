@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ReactNode, useEffect, useState } from 'react'
 
-import { AuthUser, fetchCurrentUser, fetchCsrfToken } from '@/lib/auth-client'
+import { AuthUser, fetchCurrentUser } from '@/lib/auth-client'
 
 type AuthSession = {
   user: AuthUser
@@ -40,26 +40,16 @@ export function AuthGate({
   useEffect(() => {
     let active = true
     fetchCurrentUser()
-      .then(async (response) => {
-        if (!response.ok) {
+      .then((current) => {
+        // fetchCurrentUser 已按服务端契约解析：null = 未登录
+        if (!current) {
           if (active) setUser(null)
           router.replace('/login')
           return
         }
 
-        const payload = (await response.json()) as {
-          data?: {
-            user?: AuthUser
-            mustChangePassword?: boolean
-          }
-        }
-        const currentUser = payload.data?.user
-        const mustChangePassword = payload.data?.mustChangePassword === true
-        if (!currentUser) {
-          if (active) setUser(null)
-          router.replace('/login')
-          return
-        }
+        const currentUser = current.user
+        const mustChangePassword = current.mustChangePassword
         if (mustChangePassword && !passwordChangeOnly) {
           if (active) setUser(null)
           router.replace('/account/set-password')
@@ -98,11 +88,9 @@ export function AuthGate({
     if (loggingOut) return
     setLoggingOut(true)
     try {
-      const csrfToken = await fetchCsrfToken()
       const response = await fetch('/api/auth/logout', {
         method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'X-CSRF-Token': csrfToken }
+        credentials: 'same-origin'
       })
       if (!response.ok) {
         setUser(null)
