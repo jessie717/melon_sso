@@ -1,6 +1,7 @@
 'use client'
 
 import { Eye, EyeOff } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useEffect, useState } from 'react'
 
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [retryingLogout, setRetryingLogout] = useState(false)
   const [logoutMessage, setLogoutMessage] = useState('')
+  const [registered, setRegistered] = useState(false)
 
   function authenticatedDestination(mustChangePassword: boolean) {
     const continueOidc = new URLSearchParams(window.location.search).get('continue') === 'oidc'
@@ -34,6 +36,9 @@ export default function LoginPage() {
       if (failedLogout && active) {
         setLogoutFailed(true)
         setLogoutMessage('未能确认服务端已结束会话。请重试退出，或重新登录。')
+      }
+      if (new URLSearchParams(window.location.search).get('registered') === '1' && active) {
+        setRegistered(true)
       }
       try {
         const currentUserResponse = await fetchCurrentUser()
@@ -136,7 +141,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1.1fr)_minmax(420px,0.9fr)]">
       <section className="hidden flex-col justify-between bg-linear-to-br from-slate-950 via-blue-950 to-blue-700 p-12 text-white lg:flex">
-        <div className="text-lg font-semibold">云枢 IDP</div>
+        <div className="text-lg font-semibold">SSO 登录平台</div>
         <div className="max-w-xl">
           <h1 className="text-4xl leading-tight font-semibold">一次登录，通行企业全部业务系统</h1>
           <p className="mt-5 max-w-lg leading-7 text-blue-100">
@@ -147,9 +152,18 @@ export default function LoginPage() {
       </section>
       <section className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-md">
-          <p className="text-primary text-sm font-semibold lg:hidden">云枢 IDP</p>
-          <h2 className="mt-4 text-2xl font-semibold">登录企业账号</h2>
+          <p className="text-primary text-sm font-semibold lg:hidden">SSO 登录平台</p>
+          <h2 className="mt-4 text-2xl font-semibold">登录中心</h2>
           <p className="text-muted mt-2 text-sm">使用管理员分配给您的账号和密码登录。</p>
+          {registered && (
+            <div
+              aria-live="polite"
+              className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+              role="status"
+            >
+              注册成功，请使用新账号登录。
+            </div>
+          )}
           {logoutFailed && (
             <div className="mt-5 space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
               <p aria-live="polite" role="status">
@@ -172,7 +186,7 @@ export default function LoginPage() {
                 autoComplete="username"
                 className="border-border focus:border-primary mt-2 h-11 w-full rounded-lg border px-3 outline-none focus:ring-2 focus:ring-blue-100"
                 name="account"
-                placeholder="请输入工号或企业邮箱"
+                placeholder="请输入账号"
                 required
                 maxLength={64}
                 value={account}
@@ -225,6 +239,12 @@ export default function LoginPage() {
             </button>
           </form>
           <p className="text-muted mt-5 text-center text-sm">忘记密码？请联系系统管理员。</p>
+          <p className="text-muted mt-2 text-center text-sm">
+            还没有账号？
+            <Link className="text-primary ml-1 font-medium hover:underline" href="/register">
+              注册账号
+            </Link>
+          </p>
         </div>
       </section>
     </main>

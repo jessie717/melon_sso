@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: '云枢 IDP | 企业统一身份认证',
+  title: '统一身份认证',
   description: '企业统一身份认证服务与应用门户'
 }
 
