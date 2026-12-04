@@ -7,6 +7,24 @@ import { FormEvent, useEffect, useState } from 'react'
 
 import { fetchCurrentUser, readApiError } from '@/lib/auth-client'
 
+/**
+ * 读取并校验 returnTo —— 只允许跳回 SSO 服务端（NEXT_PUBLIC_SSO_ORIGIN）。
+ * 白名单按 origin 精确比较：既挡住外部钓鱼地址（/login?returnTo=https://evil.com），
+ * 也挡住前缀伪装（http://localhost:3060.evil.com）。
+ * 不合法或缺失一律返回 null，调用方回落到默认去向。
+ */
+function readSafeReturnTo(): string | null {
+  const returnTo = new URLSearchParams(window.location.search).get('returnTo')
+  if (!returnTo) return null
+  try {
+    const target = new URL(returnTo)
+    const allowed = new URL(process.env.NEXT_PUBLIC_SSO_ORIGIN ?? 'http://localhost:3060')
+    return target.origin === allowed.origin ? returnTo : null
+  } catch {
+    return null
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter()
   const [account, setAccount] = useState('')
@@ -42,6 +60,13 @@ export default function LoginPage() {
         const currentUser = await fetchCurrentUser()
         if (currentUser && !failedLogout) {
           if (active) {
+            // 已登录 + 带 returnTo（授权流程回跳）→ 直接整页跳转，不再落 /apps
+            // returnTo 是跨端口绝对地址，router.replace 认不了，必须用 location.href
+            const returnTo = readSafeReturnTo()
+            if (returnTo) {
+              window.location.href = returnTo
+              return
+            }
             router.replace(authenticatedDestination(currentUser.mustChangePassword))
           }
           return
@@ -110,6 +135,12 @@ export default function LoginPage() {
         return
       }
 
+      // 有合法 returnTo（授权流程回跳）→ 整页跳转回去，实现"登录完无感继续"
+      const returnTo = readSafeReturnTo()
+      if (returnTo) {
+        window.location.href = returnTo
+        return
+      }
       // 服务端暂无 mustChangePassword，固定按正常登录处理
       router.replace(authenticatedDestination(false))
       router.refresh()
